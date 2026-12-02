@@ -1,0 +1,15 @@
+{
+  "name": "ritmo",
+  "version": "1.0.0",
+  "description": "Biometria por dinâmica de digitação no navegador: sua senha é o jeito que você digita. Zero dependências.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "benchmark": "node scripts/benchmark.js"
+  },
+  "engines": { "node": ">=18" },
+  "keywords": ["keystroke-dynamics", "biometrics", "authentication", "generative-art", "web-audio"]
+}

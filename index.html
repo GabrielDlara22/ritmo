@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritmo — sua senha é o jeito que você digita</title>
+  <meta name="description" content="Biometria por dinâmica de digitação no navegador: o Ritmo aprende o seu jeito de teclar e reconhece se é você, mesmo que alguém saiba a frase." />
+  <meta name="theme-color" content="#0a0810" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="eyebrow">biometria comportamental · 100% no navegador</div>
+    <h1>Sua senha é o <span>jeito</span> que você digita.</h1>
+    <p>Cada pessoa tem um ritmo único ao teclar: quanto tempo segura cada tecla e a pausa entre uma e outra.
+      O <b>Ritmo</b> aprende o seu e reconhece quando <b>não é você</b>, mesmo que a pessoa saiba a frase.</p>
+  </header>
+
+  <nav class="steps" role="tablist">
+    <button class="step active" data-step="1"><b>1</b> Cadastrar</button>
+    <button class="step" data-step="2" disabled><b>2</b> Testar</button>
+    <button class="step" data-step="3" disabled><b>3</b> Sua impressão</button>
+  </nav>
+
+  <main>
+    <!-- 1. CADASTRO -->
+    <section class="panel" data-panel="1">
+      <div class="phrase-row">
+        <label for="phrase">Frase secreta</label>
+        <input id="phrase" value="jabuti voa alto" maxlength="40" spellcheck="false" autocomplete="off" />
+        <span class="muted small">Use algo que você digita com naturalidade (8 a 40 caracteres).</span>
+      </div>
+
+      <div class="typing" id="enroll-typing">
+        <div class="phrase-ghost" aria-hidden="true"></div>
+        <input class="type-input" id="enroll-input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Digite a frase" />
+        <div class="hint" id="enroll-hint">Clique aqui e digite a frase. Sem pressa, do seu jeito natural.</div>
+      </div>
+
+      <div class="rhythm-wrap">
+        <div class="rhythm-head"><span>🎼 Ritmograma</span><span class="muted small">largura = tempo segurando a tecla · posição = momento em que apertou</span></div>
+        <canvas id="enroll-canvas" class="rhythm"></canvas>
+      </div>
+
+      <div class="samples">
+        <div class="dots" id="dots"></div>
+        <span id="samples-label" class="muted">0 de 6 amostras</span>
+        <button class="btn ghost" id="undo-sample" disabled>↶ Desfazer última</button>
+      </div>
+    </section>
+
+    <!-- 2. VERIFICAR -->
+    <section class="panel" data-panel="2" hidden>
+      <div class="who">
+        <span>Quem vai digitar agora?</span>
+        <div class="seg" role="radiogroup">
+          <button class="active" data-who="me">🙋 Eu</button>
+          <button data-who="other">🕵️ Outra pessoa</button>
+        </div>
+        <span class="muted small">Peça para alguém tentar se passar por você!</span>
+      </div>
+
+      <div class="typing" id="verify-typing">
+        <div class="phrase-ghost" aria-hidden="true"></div>
+        <input class="type-input" id="verify-input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Digite a frase para verificar" />
+        <div class="hint" id="verify-hint">Digite a frase para o Ritmo dizer se é você.</div>
+      </div>
+
+      <div class="result" id="result" hidden>
+        <div class="verdict" id="verdict"></div>
+        <div class="gauge">
+          <div class="gauge-track"><i class="gauge-ok"></i><i class="gauge-marker" id="gauge-marker"></i></div>
+          <div class="gauge-labels"><span>igualzinho a você</span><span id="gauge-threshold">limite</span><span>outra pessoa</span></div>
+        </div>
+        <p class="explain" id="explain"></p>
+        <div class="rhythm-wrap">
+          <div class="rhythm-head"><span>📊 Seu padrão vs. esta tentativa</span><span class="muted small">faixa = seu normal · linha = agora</span></div>
+          <canvas id="compare-canvas" class="rhythm tall"></canvas>
+        </div>
+        <div class="row">
+          <button class="btn" id="play-attempt">🎵 Ouvir esta tentativa</button>
+          <button class="btn ghost" id="play-mine">🎵 Ouvir meu ritmo normal</button>
+        </div>
+      </div>
+
+      <div class="settings">
+        <label>Rigor
+          <input type="range" id="strictness" min="0.85" max="1.5" step="0.05" value="1" />
+          <output id="strictness-out">padrão</output>
+        </label>
+        <label class="check"><input type="checkbox" id="learn" checked /> Aprender com as tentativas aceitas</label>
+      </div>
+
+      <div class="scoreboard" id="scoreboard">
+        <div><strong id="s-me-ok">0</strong><span>você foi reconhecido</span></div>
+        <div><strong id="s-me-no">0</strong><span>você foi barrado</span></div>
+        <div><strong id="s-other-no">0</strong><span>impostores barrados</span></div>
+        <div><strong id="s-other-ok">0</strong><span>impostores que passaram</span></div>
+      </div>
+    </section>
+
+    <!-- 3. IMPRESSÃO -->
+    <section class="panel art-panel" data-panel="3" hidden>
+      <canvas id="art" width="900" height="900"></canvas>
+      <div class="art-side">
+        <h2>Sua impressão rítmica</h2>
+        <p class="muted">Única como uma digital. Cada pétala é uma tecla: o comprimento vem de quanto tempo você a segura. As camadas internas vêm das pausas, e a cor, da sua velocidade.</p>
+        <div class="stats" id="stats"></div>
+        <div class="row">
+          <button class="btn" id="download-art">⬇️ Baixar imagem</button>
+          <button class="btn ghost" id="play-art">🎵 Ouvir</button>
+        </div>
+        <button class="btn danger" id="forget">🗑️ Apagar meu ritmo</button>
+      </div>
+    </section>
+  </main>
+
+  <details class="science">
+    <summary>🔬 A ciência por trás</summary>
+    <div class="science-grid">
+      <div>
+        <h3>⏱️ O que é medido</h3>
+        <p>Para uma frase de <i>n</i> letras são <b>3n−2 medidas</b>: quanto tempo cada tecla fica pressionada (<i>hold</i>), o intervalo entre apertar uma e apertar a próxima (<i>down-down</i>) e entre soltar uma e apertar a próxima (<i>up-down</i>). Esse último pode ser negativo, quando você aperta a próxima antes de soltar a anterior.</p>
+      </div>
+      <div>
+        <h3>📐 Como decide</h3>
+        <p>Usa a <b>distância Manhattan escalonada</b>, um dos melhores detectores do estudo clássico de Killourhy & Maxion (Carnegie Mellon, 2009). Cada medida é comparada à sua média e dividida pela sua variação típica, com um teto por medida para que uma única hesitação não te reprove.</p>
+      </div>
+      <div>
+        <h3>🎯 O limite</h3>
+        <p>É calibrado por <b>validação cruzada</b>: o Ritmo treina com 5 das suas 6 amostras e mede o quanto a sexta se afasta, repetindo para cada uma. Assim ele aprende o quanto <i>você mesmo</i> varia.</p>
+      </div>
+      <div>
+        <h3>🔒 Privacidade</h3>
+        <p>Nada sai do seu navegador. O modelo é só uma lista de médias em milissegundos, guardada no seu aparelho, e você pode apagá-lo quando quiser.</p>
+      </div>
+    </div>
+  </details>
+
+  <footer>Feito com JavaScript puro · nenhuma tecla é enviada a lugar nenhum</footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
